@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Turbo Pick Race</title>
+  <style>
+    :root {
+      --ink: #17182b;
+      --pink: #ff4fa3;
+      --yellow: #ffd447;
+      --cyan: #52d8ff;
+      --purple: #7a5cff;
+      --cream: #fff8ee;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: "Trebuchet MS", Arial, sans-serif;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at 12% 18%, rgba(255, 212, 71, .45) 0 5px, transparent 6px),
+        radial-gradient(circle at 88% 30%, rgba(82, 216, 255, .45) 0 7px, transparent 8px),
+        linear-gradient(135deg, #fff8ee 0%, #ffeaf5 100%);
+      background-size: 80px 80px, 110px 110px, auto;
+    }
+
+    .app {
+      width: min(1120px, calc(100% - 32px));
+      margin: 24px auto;
+    }
+
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 18px;
+    }
+
+    .logo {
+      font-size: clamp(24px, 5vw, 42px);
+      font-weight: 1000;
+      letter-spacing: -2px;
+      text-transform: uppercase;
+      transform: skew(-8deg);
+      text-shadow: 3px 3px 0 var(--yellow);
+    }
+
+    .logo span { color: var(--pink); }
+
+    .badge {
+      border: 3px solid var(--ink);
+      border-radius: 999px;
+      background: white;
+      padding: 8px 14px;
+      font-weight: 900;
+      box-shadow: 4px 4px 0 var(--ink);
+    }
+
+    .setup {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+    }
+
+    .panel {
+      background: rgba(255,255,255,.92);
+      border: 4px solid var(--ink);
+      border-radius: 22px;
+      padding: 16px;
+      box-shadow: 7px 7px 0 var(--ink);
+    }
+
+    .panel h2 {
+      margin: 0 0 12px;
+      font-size: 18px;
+      text-transform: uppercase;
+    }
+
+    .options {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+
+    .option {
+      border: 3px solid var(--ink);
+      border-radius: 14px;
+      background: var(--cream);
+      min-height: 84px;
+      padding: 8px;
+      cursor: pointer;
+      font: inherit;
+      color: inherit;
+      font-weight: 900;
+      transition: transform .12s, background .12s;
+    }
+
+    .option:hover { transform: translateY(-3px); }
+    .option.selected { background: var(--yellow); box-shadow: 3px 3px 0 var(--ink); }
+
+    .emoji {
+      display: block;
+      font-size: 34px;
+      line-height: 1;
+      margin-bottom: 5px;
+    }
+
+    .race-area {
+      display: none;
+      position: relative;
+      margin-top: 18px;
+      height: 350px;
+      overflow: hidden;
+      border: 5px solid var(--ink);
+      border-radius: 24px;
+      background:
+        linear-gradient(180deg, #62c8ff 0 30%, #66ce72 30% 38%, #5a4542 38% 100%);
+      box-shadow: 8px 8px 0 var(--ink);
+    }
+
+    .race-area::before {
+      content: "";
+      position: absolute;
+      left: 0; right: 0; bottom: 0;
+      height: 62%;
+      background:
+        repeating-linear-gradient(90deg, transparent 0 95px, rgba(255,255,255,.12) 95px 145px),
+        linear-gradient(90deg, #30313a 0 6%, #4b4c57 6% 94%, #30313a 94%);
+      clip-path: polygon(48% 0, 52% 0, 100% 100%, 0 100%);
+    }
+
+    .road-lines {
+      position: absolute;
+      width: 4px;
+      height: 100%;
+      left: 50%;
+      transform: translateX(-50%);
+      background: repeating-linear-gradient(180deg, white 0 25px, transparent 25px 52px);
+      opacity: .8;
+      display: none;
+    }
+
+    .finish {
+      display: none;
+      position: absolute;
+      right: 0;
+      bottom: 0;
+      width: 22px;
+      height: 62%;
+      background: repeating-linear-gradient(45deg, #111 0 8px, #fff 8px 16px);
+    }
+
+    .car {
+      position: absolute;
+      left: 18px;
+      bottom: 28px;
+      z-index: 3;
+      font-size: 58px;
+      filter: drop-shadow(5px 7px 0 rgba(0,0,0,.25));
+      transform: rotate(-3deg);
+      transition: left .35s linear;
+    }
+
+    .rival {
+      position: absolute;
+      left: 18px;
+      bottom: 110px;
+      z-index: 2;
+      font-size: 50px;
+      filter: drop-shadow(5px 7px 0 rgba(0,0,0,.2));
+      transition: left .35s linear;
+    }
+
+    .countdown {
+      display: none;
+      position: absolute;
+      z-index: 10;
+      left: 50%; top: 50%;
+      transform: translate(-50%, -50%) rotate(-5deg);
+      font-size: 110px;
+      font-weight: 1000;
+      color: white;
+      -webkit-text-stroke: 5px var(--ink);
+      text-shadow: 8px 8px 0 var(--pink);
+    }
+
+    .hud {
+      display: none;
+      position: absolute;
+      z-index: 6;
+      left: 14px;
+      top: 14px;
+      gap: 8px;
+    }
+
+    .hud span {
+      background: white;
+      border: 3px solid var(--ink);
+      border-radius: 12px;
+      padding: 7px 10px;
+      font-weight: 900;
+      box-shadow: 3px 3px 0 var(--ink);
+    }
+
+    .controls {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      margin-top: 20px;
+    }
+
+    button.action {
+      border: 4px solid var(--ink);
+      border-radius: 16px;
+      background: var(--pink);
+      color: white;
+      min-width: 220px;
+      padding: 14px 24px;
+      font: 1000 20px "Trebuchet MS", sans-serif;
+      text-transform: uppercase;
+      box-shadow: 6px 6px 0 var(--ink);
+      cursor: pointer;
+    }
+
+    button.action:active { transform: translate(4px, 4px); box-shadow: 2px 2px 0 var(--ink); }
+
+    @media (max-width: 760px) {
+      .setup { grid-template-columns: 1fr; }
+      .app { width: min(100% - 20px, 1120px); }
+      .race-area { height: 300px; }
+      .badge { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header>
+      <div class="logo">Turbo <span>Pick</span> Race</div>
+      <div class="badge">1 Player · 1 Rival</div>
+    </header>
+
+    <section id="setup" class="setup">
+      <div class="panel">
+        <h2>1. Pick your racer</h2>
+        <div class="options" id="characters">
+          <button class="option selected" data-value="Blaze"><span class="emoji">🧑🏽</span>Blaze</button>
+          <button class="option" data-value="Nova"><span class="emoji">👩🏻</span>Nova</button>
+          <button class="option" data-value="Dash"><span class="emoji">🧔🏿</span>Dash</button>
+          <button class="option" data-value="Mika"><span class="emoji">👩🏽‍🦱</span>Mika</button>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2>2. Choose a vehicle</h2>
+        <div class="options" id="vehicles">
+          <button class="option selected" data-value="Rocket"><span class="emoji">🏎️</span>Rocket</button>
+          <button class="option" data-value="Street"><span class="emoji">🚗</span>Street</button>
+          <button class="option" data-value="Buggy"><span class="emoji">🏁</span>Buggy</button>
+          <button class="option" data-value="Turbo"><span class="emoji">🚙</span>Turbo</button>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2>3. Select tires</h2>
+        <div class="options" id="tires">
+          <button class="option selected" data-value="Grip" data-stat="3"><span class="emoji">🛞</span>Grip</button>
+          <button class="option" data-value="Racing" data-stat="5"><span class="emoji">🏁</span>Racing</button>
+          <button class="option" data-value="Mud" data-stat="2"><span class="emoji">🟤</span>Mud</button>
+          <button class="option" data-value="Turbo" data-stat="4"><span class="emoji">⚡</span>Turbo</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="raceArea" class="race-area">
+      <div class="hud"><span id="speed">Speed 0</span><span id="distance">0%</span></div>
+      <div class="road-lines" id="roadLines"></div>
+      <div class="finish"></div>
+      <div class="rival" id="rival">🏎️</div>
+      <div class="car" id="car">🏎️</div>
+      <div class="countdown" id="countdown"></div>
+    </section>
+
+    <div class="controls">
+      <button id="startButton" class="action">Start Race</button>
+    </div>
+  </main>
+
+  <script>
+    const selections = {
+      character: "Blaze",
+      vehicle: "Rocket",
+      tire: "Racing",
+      tireStat: 5
+    };
+
+    const vehicleEmoji = { Rocket: "🏎️", Street: "🚗", Buggy: "🏁", Turbo: "🚙" };
+
+    function bindOptions(containerId, key) {
+      const container = document.getElementById(containerId);
+      container.querySelectorAll(".option").forEach(option => {
+        option.addEventListener("click", () => {
+          container.querySelectorAll(".option").forEach(item => item.classList.remove("selected"));
+          option.classList.add("selected");
+          selections[key] = option.dataset.value;
+          if (option.dataset.stat) selections.tireStat = Number(option.dataset.stat);
+        });
+      });
+    }
+
+    bindOptions("characters", "character");
+    bindOptions("vehicles", "vehicle");
+    bindOptions("tires", "tire");
+
+    const startButton = document.getElementById("startButton");
+    const setup = document.getElementById("setup");
+    const raceArea = document.getElementById("raceArea");
+    const car = document.getElementById("car");
+    const rival = document.getElementById("rival");
+    const countdown = document.getElementById("countdown");
+    const hud = document.querySelector(".hud");
+    const roadLines = document.getElementById("roadLines");
+
+    let raceTimer = null;
+
+    function positionAt(percent, element, bottom) {
+      const max = raceArea.clientWidth - 90;
+      element.style.left = `${18 + (max - 18) * percent / 100}px`;
+      if (bottom) element.style.bottom = bottom;
+    }
+
+    function startRace() {
+      setup.style.display = "none";
+      raceArea.style.display = "block";
+      hud.style.display = "flex";
+      roadLines.style.display = "block";
+      document.querySelector(".finish").style.display = "block";
+      countdown.style.display = "block";
+      car.textContent = vehicleEmoji[selections.vehicle];
+      rival.textContent = vehicleEmoji.Rocket;
+      positionAt(0, car, "28px");
+      positionAt(0, rival, "110px");
+      startButton.textContent = "Race in progress";
+      startButton.disabled = true;
+
+      let count = 3;
+      countdown.textContent = count;
+      const countTimer = setInterval(() => {
+        count--;
+        if (count > 0) {
+          countdown.textContent = count;
+        } else if (count === 0) {
+          countdown.textContent = "GO!";
+        } else {
+          clearInterval(countTimer);
+          countdown.style.display = "none";
+          runRace();
+        }
+      }, 700);
+    }
+
+    function runRace() {
+      let player = 0;
+      let rivalProgress = 0;
+      let speed = 0;
+      const rivalSkill = 3.2 + Math.random() * 1.8;
+
+      window.addEventListener("keydown", accelerate, { once: false });
+
+      raceTimer = setInterval(() => {
+        rivalProgress += rivalSkill * 0.7;
+        speed = Math.max(0, speed - 0.8);
+        positionAt(rivalProgress, rival, "110px");
+
+        if (rivalProgress >= 100) endRace(false);
+      }, 180);
+
+      function accelerate(event) {
+        if (event.code !== "Space" && event.code !== "ArrowUp") return;
+        event.preventEvent?.();
+        event.preventDefault();
+        speed = Math.min(12, speed + 3.2 + selections.tireStat * 0.45);
+        player = Math.min(100, player + 1.8 + speed * 0.16);
+        positionAt(player, car, "28px");
+        document.getElementById("speed").textContent = `Speed ${Math.round(speed * 12)}`;
+        document.getElementById("distance").textContent = `${Math.round(player)}%`;
+
+        if (player >= 100) endRace(true);
+      }
+    }
+
+    function endRace(playerWon) {
+      clearInterval(raceTimer);
+      window.removeEventListener("keydown", accelerate);
+      const title = playerWon ? "You Win!" : "Rival Wins!";
+      countdown.textContent = title;
+      countdown.style.display = "block";
+      startButton.disabled = false;
+      startButton.textContent = "Race Again";
+      startButton.onclick = () => location.reload();
+    }
+
+    startButton.addEventListener("click", startRace);
+  </script>
+</body>
+</html>
